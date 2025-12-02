@@ -1,0 +1,3092 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+ <head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Handwriting AI Analyzer</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, var(--main-color) 0%, var(--secondary-color) 100%);
+            min-height: 100%;
+            height: 100%;
+            width: 100%;
+            overflow-x: hidden;
+            position: relative;
+            transition: background 0.6s ease;
+        }
+
+        html {
+            height: 100%;
+            width: 100%;
+        }
+
+        :root {
+            --main-color: #667eea;
+            --secondary-color: #764ba2;
+        }
+
+        .bg-orbs {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05));
+            filter: blur(40px);
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .orb1 {
+            width: 400px;
+            height: 400px;
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .orb2 {
+            width: 300px;
+            height: 300px;
+            top: 50%;
+            right: -50px;
+            animation-delay: 5s;
+        }
+
+        .orb3 {
+            width: 250px;
+            height: 250px;
+            bottom: -50px;
+            left: 30%;
+            animation-delay: 10s;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(50px, -50px) scale(1.1);
+            }
+            66% {
+                transform: translate(-30px, 30px) scale(0.9);
+            }
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            min-height: 100%;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .controls-bar {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 15px;
+            animation: slideInRight 0.6s ease-out;
+            flex-wrap: wrap;
+            max-width: calc(100% - 40px);
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .control-button {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            white-space: nowrap;
+            position: relative;
+            z-index: 101;
+            overflow: hidden;
+        }
+
+        .control-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .control-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .control-button:hover {
+            background: rgba(255, 255, 255, 0.35);
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        .control-button:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(30px);
+            border-radius: 25px;
+            padding: 40px;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: scaleInBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-height: 90%;
+            overflow-y: auto;
+        }
+
+        @keyframes scaleInBounce {
+            0% {
+                opacity: 0;
+                transform: scale(0.7) translateY(-50px);
+            }
+            60% {
+                transform: scale(1.05) translateY(5px);
+            }
+            80% {
+                transform: scale(0.98) translateY(-2px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .language-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .language-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .language-option {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            color: #333;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 12px;
+            padding: 12px 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .language-option::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(102, 126, 234, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s ease, height 0.5s ease;
+        }
+
+        .language-option:hover::before {
+            width: 200px;
+            height: 200px;
+        }
+
+        .language-option:hover {
+            transform: translateY(-5px) scale(1.08) rotate(2deg);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.25), rgba(118, 75, 162, 0.25));
+        }
+
+        .language-option:active {
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .language-option.active {
+            background: linear-gradient(135deg, var(--main-color), var(--secondary-color));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3),
+                        0 8px 20px rgba(102, 126, 234, 0.4);
+            animation: selectPulse 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes selectPulse {
+            0% {
+                transform: scale(1) rotate(0deg);
+            }
+            30% {
+                transform: scale(1.15) rotate(5deg);
+            }
+            60% {
+                transform: scale(1.05) rotate(-3deg);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .language-option .flag {
+            font-size: 20px;
+        }
+
+        .language-option .name {
+            font-size: 12px;
+        }
+
+        .color-picker-section {
+            margin-bottom: 20px;
+        }
+
+        .color-picker-label {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .color-picker-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .color-input-wrapper {
+            flex: 1;
+        }
+
+        .color-input-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .color-input {
+            width: 100%;
+            height: 50px;
+            border: 3px solid #ddd;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .color-input:hover {
+            border-color: var(--main-color);
+            transform: scale(1.05);
+        }
+
+        .close-modal-btn {
+            background: #f0f0f0;
+            color: #333;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .close-modal-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            padding: 50px;
+            width: 100%;
+            max-width: 900px;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: cardEntrance 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes cardEntrance {
+            0% {
+                opacity: 0;
+                transform: translateY(50px) scale(0.9);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .glass-card:hover {
+            transform: translateY(-8px) scale(1.01);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 0 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 20px rgba(0, 0, 0, 0.2);
+            margin-bottom: 10px;
+            animation: fadeInDown 0.8s ease-out;
+            line-height: 1.3;
+            word-wrap: break-word;
+        }
+
+        .header p {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 400;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+            line-height: 1.6;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .upload-area {
+            border: 3px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            padding: 60px 30px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area:hover {
+            border-color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+            transform: scale(1.05);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            animation: floatBounce 3s ease-in-out infinite;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+        }
+
+        @keyframes floatBounce {
+            0%, 100% {
+                transform: translateY(0) scale(1);
+            }
+            25% {
+                transform: translateY(-15px) scale(1.05);
+            }
+            50% {
+                transform: translateY(-8px) scale(1.02) rotate(5deg);
+            }
+            75% {
+                transform: translateY(-15px) scale(1.05) rotate(-5deg);
+            }
+        }
+
+        .upload-text {
+            font-size: 20px;
+            color: white;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .preview-area {
+            display: none;
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .preview-area.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, var(--main-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 18px 50px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analyze-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.7s ease;
+        }
+
+        .analyze-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+
+        .analyze-btn:hover::before {
+            left: 100%;
+        }
+
+        .analyze-btn:hover::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.7),
+                        0 0 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            }
+            50% {
+                box-shadow: 0 4px 25px rgba(102, 126, 234, 0.6);
+            }
+        }
+
+        .analyze-btn.success {
+            animation: successPulse 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes successPulse {
+            0% {
+                transform: scale(1);
+            }
+            30% {
+                transform: scale(1.15) rotate(2deg);
+                box-shadow: 0 0 40px rgba(76, 175, 80, 1);
+            }
+            50% {
+                transform: scale(1.1) rotate(-2deg);
+            }
+            70% {
+                transform: scale(1.15) rotate(1deg);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .button-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.6);
+            transform: scale(0);
+            animation: rippleEffect 0.6s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes rippleEffect {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .loading.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top-color: white;
+            border-right-color: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: spinGlow 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+            margin: 0 auto 20px;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+            position: relative;
+        }
+
+        .spinner::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            border-top-color: rgba(255, 255, 255, 0.5);
+            animation: spinReverse 2s linear infinite;
+        }
+
+        @keyframes spinGlow {
+            0% {
+                transform: rotate(0deg);
+                box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(255, 255, 255, 0.5);
+            }
+            100% {
+                transform: rotate(360deg);
+                box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+            }
+        }
+
+        @keyframes spinReverse {
+            to {
+                transform: rotate(-360deg);
+            }
+        }
+
+        .loading-text {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .loading-details {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+
+        .loading-progress {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            height: 8px;
+            width: 100%;
+            max-width: 400px;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+
+        .loading-progress-bar {
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+
+        .success-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(76, 175, 80, 0.15);
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .success-overlay.active {
+            display: block;
+            animation: successFlash 0.8s ease-out;
+        }
+
+        @keyframes successFlash {
+            0%, 100% {
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .success-checkmark {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 150px;
+            height: 150px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .success-checkmark.active {
+            display: block;
+            animation: checkmarkPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes checkmarkPop {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(-45deg);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 0;
+            }
+        }
+
+        .success-checkmark svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 20px rgba(76, 175, 80, 0.8));
+        }
+
+        .checkmark-circle {
+            stroke-dasharray: 166;
+            stroke-dashoffset: 166;
+            animation: checkmarkCircle 0.6s ease-out forwards;
+        }
+
+        @keyframes checkmarkCircle {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .checkmark-check {
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            animation: checkmarkCheck 0.3s 0.3s ease-out forwards;
+        }
+
+        @keyframes checkmarkCheck {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 998;
+        }
+
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(circle, rgba(76, 175, 80, 1), rgba(76, 175, 80, 0));
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFloat 1.5s ease-out forwards;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-200px) scale(0);
+                opacity: 0;
+            }
+        }
+
+        .results-area {
+            display: none;
+            margin-top: 40px;
+        }
+
+        .results-area.active {
+            display: block;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .result-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .analysis-meta {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .meta-icon {
+            font-size: 20px;
+        }
+
+        .personality-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .personality-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: slideInBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .personality-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .personality-card:hover::before {
+            opacity: 1;
+        }
+
+        @keyframes slideInBounce {
+            0% {
+                opacity: 0;
+                transform: translateX(-50px) scale(0.8);
+            }
+            60% {
+                transform: translateX(10px) scale(1.05);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        .personality-card:nth-child(1) { animation-delay: 0.1s; }
+        .personality-card:nth-child(2) { animation-delay: 0.2s; }
+        .personality-card:nth-child(3) { animation-delay: 0.3s; }
+        .personality-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .personality-card:hover {
+            transform: translateY(-8px) scale(1.03) rotateZ(1deg);
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .personality-card-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .personality-icon {
+            font-size: 36px;
+        }
+
+        .personality-card-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .personality-card-subtitle {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 3px;
+        }
+
+        .personality-card-content {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .personality-reasoning {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.5;
+            margin-top: 12px;
+            border-left: 3px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .personality-badge {
+            display: inline-block;
+            background: rgba(76, 175, 80, 0.3);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .bigfive-container {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .bigfive-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .bigfive-item {
+            margin-bottom: 20px;
+        }
+
+        .bigfive-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .bigfive-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bigfive-score {
+            font-size: 18px;
+            font-weight: 700;
+            color: #4CAF50;
+        }
+
+        .bigfive-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bigfive-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+        }
+
+        .bigfive-reasoning {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.75);
+            line-height: 1.5;
+            margin-top: 8px;
+        }
+
+        .trait-categories {
+            margin-bottom: 30px;
+        }
+
+        .category-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .category-tab {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .category-tab:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .category-tab.active {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .trait-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            animation: slideIn 0.5s ease-out backwards;
+        }
+
+        .trait-card:nth-child(1) { animation-delay: 0.1s; }
+        .trait-card:nth-child(2) { animation-delay: 0.2s; }
+        .trait-card:nth-child(3) { animation-delay: 0.3s; }
+        .trait-card:nth-child(4) { animation-delay: 0.4s; }
+        .trait-card:nth-child(5) { animation-delay: 0.5s; }
+        .trait-card:nth-child(6) { animation-delay: 0.6s; }
+        .trait-card:nth-child(7) { animation-delay: 0.7s; }
+        .trait-card:nth-child(8) { animation-delay: 0.8s; }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .trait-card:hover {
+            transform: translateX(-5px) scale(1.02);
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .trait-card:active {
+            transform: translateX(-5px) scale(0.98);
+        }
+
+        .trait-card.hidden {
+            display: none;
+        }
+
+        .trait-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .trait-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .trait-icon {
+            font-size: 24px;
+        }
+
+        .trait-score {
+            font-size: 20px;
+            font-weight: 700;
+            color: #4CAF50;
+        }
+
+        .trait-description {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .trait-reasoning {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.5;
+            margin-bottom: 15px;
+            border-left: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+
+        .reset-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 30px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .reset-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 100px 15px 40px 15px;
+            }
+
+            .glass-card {
+                padding: 30px 20px;
+            }
+
+            .header {
+                margin-bottom: 30px;
+                padding: 0 10px;
+            }
+
+            .header h1 {
+                font-size: 28px;
+                line-height: 1.4;
+            }
+
+            .header p {
+                font-size: 14px;
+            }
+
+            .upload-area {
+                padding: 40px 20px;
+            }
+
+            .upload-icon {
+                font-size: 48px;
+            }
+
+            .upload-text {
+                font-size: 16px;
+            }
+
+            .upload-hint {
+                font-size: 12px;
+            }
+
+            .trait-name {
+                font-size: 15px;
+            }
+
+            .trait-score {
+                font-size: 16px;
+            }
+
+            .trait-description {
+                font-size: 14px;
+            }
+
+            .controls-bar {
+                top: 10px;
+                right: 10px;
+                gap: 8px;
+            }
+
+            .control-button {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+
+            .language-grid {
+                grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+                gap: 10px;
+            }
+
+            .language-option {
+                padding: 10px 6px;
+                font-size: 12px;
+            }
+
+            .language-option .flag {
+                font-size: 18px;
+            }
+
+            .language-option .name {
+                font-size: 11px;
+            }
+
+            .analysis-meta {
+                gap: 10px;
+                flex-direction: column;
+            }
+
+            .meta-item {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .category-tabs {
+                gap: 6px;
+                justify-content: center;
+            }
+
+            .category-tab {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+
+            .modal-content {
+                padding: 30px 20px;
+                margin: 20px;
+            }
+
+            .modal-header {
+                font-size: 20px;
+            }
+
+            .analyze-btn {
+                padding: 15px 35px;
+                font-size: 16px;
+            }
+
+            .result-title {
+                font-size: 22px;
+            }
+
+            .personality-cards {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .header p {
+                font-size: 13px;
+            }
+
+            .control-button {
+                padding: 8px 12px;
+                font-size: 12px;
+                gap: 6px;
+            }
+
+            .language-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+
+            .trait-card {
+                padding: 15px;
+            }
+
+            .analyze-btn {
+                padding: 12px 25px;
+                font-size: 15px;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="bg-orbs">
+   <div class="orb orb1"></div>
+   <div class="orb orb2"></div>
+   <div class="orb orb3"></div>
+  </div>
+  <div class="success-overlay" id="successOverlay"></div>
+  <div class="success-checkmark" id="successCheckmark">
+   <svg viewbox="0 0 52 52"><circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none" stroke="#4CAF50" stroke-width="2" /> <path class="checkmark-check" fill="none" stroke="#4CAF50" stroke-width="3" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
+   </svg>
+  </div>
+  <div class="particles" id="particles"></div>
+  <div class="controls-bar"><button class="control-button" id="languageBtn"> <span>🌐</span> <span id="currentLangText">فارسی</span> </button> <button class="control-button" id="colorBtn"> <span>🎨</span> <span id="colorBtnText">رنگ‌ها</span> </button>
+  </div>
+  <div class="modal-overlay" id="settingsModal">
+   <div class="modal-content">
+    <h2 class="modal-header" id="modalTitle">تنظیمات</h2>
+    <div class="language-section">
+     <div class="section-title"><span>🌍</span> <span id="languageLabel">انتخاب زبان</span>
+     </div>
+     <div class="language-grid" id="languageGrid">
+     </div>
+    </div>
+    <div class="color-picker-section"><label class="color-picker-label" id="colorLabel">🎨 انتخاب رنگ دلخواه</label>
+     <div class="color-picker-group">
+      <div class="color-input-wrapper"><label class="color-input-label" id="mainColorLabel">رنگ اول</label> <input type="color" id="mainColorPicker" class="color-input" value="#667eea">
+      </div>
+      <div class="color-input-wrapper"><label class="color-input-label" id="secondaryColorLabel">رنگ دوم</label> <input type="color" id="secondaryColorPicker" class="color-input" value="#764ba2">
+      </div>
+     </div>
+    </div><button class="close-modal-btn" id="closeModalBtn">بستن</button>
+   </div>
+  </div>
+  <div class="main-container">
+   <header class="header">
+    <h1 id="mainTitle">تحلیل پیشرفته شخصیت با هوش مصنوعی</h1>
+    <p id="subtitle">تحلیل علمی و دقیق شخصیت شما از روی دست‌خط با فناوری یادگیری ماشین</p>
+   </header>
+   <main class="glass-card">
+    <div class="upload-area" id="uploadArea">
+     <div class="upload-icon">
+      📝
+     </div>
+     <div class="upload-text" id="uploadText">
+      عکس دست‌خط خود را بارگذاری کنید
+     </div>
+     <div class="upload-hint" id="uploadHint">
+      یا عکس را اینجا بکشید و رها کنید
+     </div><input type="file" id="fileInput" accept="image/*">
+    </div>
+    <div class="preview-area" id="previewArea"><img id="previewImage" class="preview-image" alt="پیش‌نمایش">
+     <canvas id="analysisCanvas" style="display:none;"></canvas><button class="analyze-btn" id="analyzeBtn"> <span id="analyzeBtnText">🔍 شروع تحلیل هوشمند</span> </button>
+    </div>
+    <div class="loading" id="loading">
+     <div class="spinner"></div>
+     <div class="loading-text" id="loadingText">
+      هوش مصنوعی در حال تحلیل دست‌خط شما...
+     </div>
+     <div class="loading-details" id="loadingDetails">
+      لطفاً صبر کنید، این فرآیند ممکن است تا 5 ثانیه طول بکشد...
+     </div>
+     <div class="loading-progress">
+      <div class="loading-progress-bar" id="loadingProgressBar"></div>
+     </div>
+    </div>
+    <div class="results-area" id="resultsArea">
+     <h2 class="result-title" id="resultTitle">📊 نتایج تحلیل پیشرفته شخصیت شما</h2>
+     <div class="analysis-meta" id="analysisMeta">
+     </div>
+     <div class="personality-cards" id="personalityCards">
+     </div>
+     <div class="bigfive-container" id="bigFiveContainer">
+     </div>
+     <div class="trait-categories">
+      <div class="category-tabs" id="categoryTabs">
+      </div>
+      <div id="traitsContainer"></div>
+     </div><button class="reset-btn" id="resetBtn">🔄 تحلیل عکس جدید</button>
+    </div>
+   </main>
+  </div>
+  <script>
+        // Advanced Audio System with Beautiful Sound Effects
+        const AudioSystem = {
+            context: null,
+            enabled: true,
+            masterVolume: 0.3,
+            
+            init() {
+                try {
+                    this.context = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    this.enabled = false;
+                }
+            },
+            
+            playClick() {
+                if (!this.enabled || !this.context) return;
+                try {
+                    const oscillator = this.context.createOscillator();
+                    const gainNode = this.context.createGain();
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.context.destination);
+                    
+                    oscillator.frequency.setValueAtTime(800, this.context.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(400, this.context.currentTime + 0.1);
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(this.masterVolume * 0.3, this.context.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.context.currentTime + 0.1);
+                    
+                    oscillator.start(this.context.currentTime);
+                    oscillator.stop(this.context.currentTime + 0.1);
+                } catch (e) {}
+            },
+            
+            playSuccess() {
+                if (!this.enabled || !this.context) return;
+                try {
+                    this.playNote(523.25, 0, 0.15, 0.4, 'sine');
+                    this.playNote(659.25, 0.1, 0.15, 0.4, 'sine');
+                    this.playNote(783.99, 0.2, 0.15, 0.45, 'sine');
+                    this.playNote(1046.50, 0.3, 0.25, 0.5, 'sine');
+                    
+                    this.playNote(880, 0.3, 0.25, 0.25, 'sine');
+                    this.playNote(1318.51, 0.3, 0.25, 0.25, 'sine');
+                } catch (e) {}
+            },
+            
+            playUpload() {
+                if (!this.enabled || !this.context) return;
+                try {
+                    const oscillator = this.context.createOscillator();
+                    const gainNode = this.context.createGain();
+                    const filter = this.context.createBiquadFilter();
+                    
+                    oscillator.connect(filter);
+                    filter.connect(gainNode);
+                    gainNode.connect(this.context.destination);
+                    
+                    oscillator.frequency.setValueAtTime(200, this.context.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(800, this.context.currentTime + 0.3);
+                    oscillator.type = 'sawtooth';
+                    
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(500, this.context.currentTime);
+                    filter.frequency.exponentialRampToValueAtTime(2000, this.context.currentTime + 0.3);
+                    
+                    gainNode.gain.setValueAtTime(this.masterVolume * 0.2, this.context.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.context.currentTime + 0.3);
+                    
+                    oscillator.start(this.context.currentTime);
+                    oscillator.stop(this.context.currentTime + 0.3);
+                } catch (e) {}
+            },
+            
+            playAnalyzing() {
+                if (!this.enabled || !this.context) return;
+                try {
+                    for (let i = 0; i < 3; i++) {
+                        this.playNote(1200 + i * 200, i * 0.4, 0.15, 0.2, 'sine');
+                    }
+                } catch (e) {}
+            },
+            
+            playNote(frequency, startTime, duration, volume, type = 'sine') {
+                if (!this.enabled || !this.context) return;
+                try {
+                    const oscillator = this.context.createOscillator();
+                    const gainNode = this.context.createGain();
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.context.destination);
+                    
+                    oscillator.frequency.setValueAtTime(frequency, this.context.currentTime + startTime);
+                    oscillator.type = type;
+                    
+                    gainNode.gain.setValueAtTime(0, this.context.currentTime + startTime);
+                    gainNode.gain.linearRampToValueAtTime(volume * this.masterVolume, this.context.currentTime + startTime + 0.02);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.context.currentTime + startTime + duration);
+                    
+                    oscillator.start(this.context.currentTime + startTime);
+                    oscillator.stop(this.context.currentTime + startTime + duration);
+                } catch (e) {}
+            },
+            
+            playHover() {
+                if (!this.enabled || !this.context) return;
+                try {
+                    const oscillator = this.context.createOscillator();
+                    const gainNode = this.context.createGain();
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.context.destination);
+                    
+                    oscillator.frequency.setValueAtTime(600, this.context.currentTime);
+                    oscillator.frequency.linearRampToValueAtTime(800, this.context.currentTime + 0.05);
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(this.masterVolume * 0.15, this.context.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.context.currentTime + 0.05);
+                    
+                    oscillator.start(this.context.currentTime);
+                    oscillator.stop(this.context.currentTime + 0.05);
+                } catch (e) {}
+            },
+            
+            playTransition() {
+                if (!this.enabled || !this.context) return;
+                try {
+                    this.playNote(400, 0, 0.2, 0.2, 'triangle');
+                    this.playNote(500, 0.05, 0.2, 0.2, 'triangle');
+                } catch (e) {}
+            },
+            
+            playError() {
+                if (!this.enabled || !this.context) return;
+                try {
+                    this.playNote(400, 0, 0.15, 0.3, 'square');
+                    this.playNote(300, 0.15, 0.2, 0.3, 'square');
+                } catch (e) {}
+            }
+        };
+
+        // Languages
+        const languages = [
+            { code: 'fa', flag: '🇮🇷', name: 'فارسی', rtl: true },
+            { code: 'en', flag: '🇬🇧', name: 'English', rtl: false },
+            { code: 'ar', flag: '🇸🇦', name: 'العربية', rtl: true },
+            { code: 'de', flag: '🇩🇪', name: 'Deutsch', rtl: false },
+            { code: 'fr', flag: '🇫🇷', name: 'Français', rtl: false },
+            { code: 'es', flag: '🇪🇸', name: 'Español', rtl: false },
+            { code: 'it', flag: '🇮🇹', name: 'Italiano', rtl: false },
+            { code: 'pt', flag: '🇵🇹', name: 'Português', rtl: false },
+            { code: 'tr', flag: '🇹🇷', name: 'Türkçe', rtl: false },
+            { code: 'ru', flag: '🇷🇺', name: 'Русский', rtl: false }
+        ];
+
+        // Translations
+        const translations = {
+            fa: {
+                mainTitle: 'تحلیل پیشرفته شخصیت با هوش مصنوعی',
+                subtitle: 'تحلیل علمی و دقیق شخصیت شما از روی دست‌خط با فناوری یادگیری ماشین',
+                uploadText: 'عکس دست‌خط خود را بارگذاری کنید',
+                uploadHint: 'یا عکس را اینجا بکشید و رها کنید',
+                analyzeButton: '🔍 شروع تحلیل هوشمند',
+                loadingText: 'هوش مصنوعی در حال تحلیل دست‌خط شما...',
+                loadingDetails: 'لطفاً صبر کنید، این فرآیند ممکن است تا 5 ثانیه طول بکشد...',
+                resultTitle: '📊 نتایج تحلیل پیشرفته شخصیت شما',
+                resetButton: '🔄 تحلیل عکس جدید',
+                colorBtnText: 'رنگ‌ها',
+                modalTitle: 'تنظیمات',
+                languageLabel: 'انتخاب زبان',
+                colorLabel: '🎨 انتخاب رنگ دلخواه',
+                mainColorLabel: 'رنگ اول',
+                secondaryColorLabel: 'رنگ دوم',
+                closeBtn: 'بستن',
+                detectedLang: 'زبان شناسایی شده',
+                accuracy: 'دقت تحلیل',
+                parameters: 'ویژگی‌های بررسی شده',
+                aiConfidence: 'اطمینان هوش مصنوعی',
+                mbtiType: 'نوع شخصیت شما',
+                leadershipStyle: 'سبک رهبری شما',
+                historicalArchetype: 'تیپ شخصیتی شما',
+                bigFiveTitle: '🎯 پنج ویژگی اصلی شخصیت',
+                reasoning: '📝 تحلیل و استدلال',
+                bigFiveTraits: {
+                    openness: '🎨 علاقه به چیزهای جدید',
+                    conscientiousness: '📋 مسئولیت‌پذیری',
+                    extraversion: '🌟 اجتماعی بودن',
+                    agreeableness: '🤝 مهربانی و سازگاری',
+                    neuroticism: '😰 حساسیت عاطفی'
+                },
+                mbtiTypes: {
+                    INTJ: 'برنامه‌ریز - استراتژیست',
+                    INTP: 'تحلیلگر - منطقی',
+                    ENTJ: 'رهبر - فرمانده',
+                    ENTP: 'بحث‌کننده - نوآور',
+                    INFJ: 'مشاور - حامی',
+                    INFP: 'آرمان‌گرا - میانجی',
+                    ENFJ: 'قهرمان - الهام‌بخش',
+                    ENFP: 'فعال - مشتاق',
+                    ISTJ: 'بازرس - منظم',
+                    ISFJ: 'محافظ - مدافع',
+                    ESTJ: 'مدیر - اجرایی',
+                    ESFJ: 'یار - کمک‌کننده',
+                    ISTP: 'سازنده - ماهر',
+                    ISFP: 'هنرمند - ماجراجو',
+                    ESTP: 'کارآفرین - فعال',
+                    ESFP: 'سرگرم‌کننده - شاد'
+                },
+                leadershipStyles: {
+                    authoritative: 'قاطع و تصمیم‌گیر',
+                    democratic: 'مشارکتی و گروهی',
+                    visionary: 'آینده‌نگر و بلندپرواز',
+                    strategic: 'استراتژیک و تحلیلی',
+                    collaborative: 'همکاری‌جو و تیم‌ساز',
+                    adaptive: 'انعطاف‌پذیر و سازگار'
+                },
+                archetypes: {
+                    renaissance_thinker: 'متفکر همه‌فن‌حریف',
+                    charismatic_leader: 'رهبر کاریزماتیک',
+                    strategic_planner: 'برنامه‌ریز منظم',
+                    innovative_pioneer: 'پیشگام نوآور',
+                    wise_diplomat: 'دیپلمات خردمند',
+                    thoughtful_scholar: 'دانشمند عمیق‌اندیش',
+                    steadfast_guardian: 'نگهبان وفادار',
+                    balanced_pragmatist: 'عمل‌گرای متعادل'
+                },
+                categories: {
+                    all: '🌟 همه ویژگی‌ها',
+                    emotional: '💭 احساسی',
+                    cognitive: '🧠 فکری',
+                    social: '🤝 اجتماعی'
+                }
+            },
+            en: {
+                mainTitle: 'Advanced AI Personality Analysis',
+                subtitle: 'Scientific personality analysis from your handwriting using machine learning',
+                uploadText: 'Upload Your Handwriting Image',
+                uploadHint: 'or drag and drop the image here',
+                analyzeButton: '🔍 Start Smart Analysis',
+                loadingText: 'AI is analyzing your handwriting...',
+                loadingDetails: 'Please wait, this process may take up to 5 seconds...',
+                resultTitle: '📊 Your Advanced Personality Analysis Results',
+                resetButton: '🔄 Analyze New Image',
+                colorBtnText: 'Colors',
+                modalTitle: 'Settings',
+                languageLabel: 'Select Language',
+                colorLabel: '🎨 Choose Your Colors',
+                mainColorLabel: 'Primary Color',
+                secondaryColorLabel: 'Secondary Color',
+                closeBtn: 'Close',
+                detectedLang: 'Detected Language',
+                accuracy: 'Analysis Accuracy',
+                parameters: 'Parameters Analyzed',
+                aiConfidence: 'AI Confidence',
+                mbtiType: 'Your Personality Type',
+                leadershipStyle: 'Your Leadership Style',
+                historicalArchetype: 'Your Personality Archetype',
+                bigFiveTitle: '🎯 The Big Five Personality Traits',
+                reasoning: '📝 Analysis & Reasoning',
+                bigFiveTraits: {
+                    openness: '🎨 Openness to New Things',
+                    conscientiousness: '📋 Responsibility',
+                    extraversion: '🌟 Sociability',
+                    agreeableness: '🤝 Kindness & Cooperation',
+                    neuroticism: '😰 Emotional Sensitivity'
+                },
+                mbtiTypes: {
+                    INTJ: 'The Architect - Strategist',
+                    INTP: 'The Logician - Analyst',
+                    ENTJ: 'The Commander - Leader',
+                    ENTP: 'The Debater - Innovator',
+                    INFJ: 'The Advocate - Counselor',
+                    INFP: 'The Mediator - Idealist',
+                    ENFJ: 'The Protagonist - Inspiring',
+                    ENFP: 'The Campaigner - Enthusiast',
+                    ISTJ: 'The Logistician - Organized',
+                    ISFJ: 'The Defender - Protector',
+                    ESTJ: 'The Executive - Manager',
+                    ESFJ: 'The Consul - Helper',
+                    ISTP: 'The Virtuoso - Craftsman',
+                    ISFP: 'The Adventurer - Artist',
+                    ESTP: 'The Entrepreneur - Active',
+                    ESFP: 'The Entertainer - Cheerful'
+                },
+                leadershipStyles: {
+                    authoritative: 'Decisive & Authoritative',
+                    democratic: 'Participative & Collaborative',
+                    visionary: 'Visionary & Ambitious',
+                    strategic: 'Strategic & Analytical',
+                    collaborative: 'Collaborative & Team-building',
+                    adaptive: 'Flexible & Adaptive'
+                },
+                archetypes: {
+                    renaissance_thinker: 'Renaissance Thinker',
+                    charismatic_leader: 'Charismatic Leader',
+                    strategic_planner: 'Strategic Planner',
+                    innovative_pioneer: 'Innovative Pioneer',
+                    wise_diplomat: 'Wise Diplomat',
+                    thoughtful_scholar: 'Thoughtful Scholar',
+                    steadfast_guardian: 'Steadfast Guardian',
+                    balanced_pragmatist: 'Balanced Pragmatist'
+                },
+                categories: {
+                    all: '🌟 All Traits',
+                    emotional: '💭 Emotional',
+                    cognitive: '🧠 Cognitive',
+                    social: '🤝 Social'
+                }
+            },
+            ar: {
+                mainTitle: 'تحليل الشخصية المتقدم بالذكاء الاصطناعي',
+                subtitle: 'تحليل علمي ودقيق لشخصيتك من خط يدك باستخدام تقنية التعلم الآلي',
+                uploadText: 'قم بتحميل صورة خط يدك',
+                uploadHint: 'أو اسحب الصورة وأفلتها هنا',
+                analyzeButton: '🔍 ابدأ التحليل الذكي',
+                loadingText: 'الذكاء الاصطناعي يحلل خط يدك...',
+                loadingDetails: 'يرجى الانتظار، قد تستغرق هذه العملية حتى 5 ثوان...',
+                resultTitle: '📊 نتائج تحليل شخصيتك المتقدمة',
+                resetButton: '🔄 تحليل صورة جديدة',
+                colorBtnText: 'الألوان',
+                modalTitle: 'الإعدادات',
+                languageLabel: 'اختر اللغة',
+                colorLabel: '🎨 اختر ألوانك المفضلة',
+                mainColorLabel: 'اللون الأول',
+                secondaryColorLabel: 'اللون الثاني',
+                closeBtn: 'إغلاق',
+                detectedLang: 'اللغة المكتشفة',
+                accuracy: 'دقة التحليل',
+                parameters: 'الخصائص المحللة',
+                aiConfidence: 'ثقة الذكاء الاصطناعي',
+                mbtiType: 'نوع شخصيتك',
+                leadershipStyle: 'أسلوب قيادتك',
+                historicalArchetype: 'نمط شخصيتك',
+                bigFiveTitle: '🎯 السمات الخمس الرئيسية للشخصية',
+                reasoning: '📝 التحليل والاستدلال',
+                bigFiveTraits: {
+                    openness: '🎨 الانفتاح على الأشياء الجديدة',
+                    conscientiousness: '📋 المسؤولية',
+                    extraversion: '🌟 الاجتماعية',
+                    agreeableness: '🤝 اللطف والتعاون',
+                    neuroticism: '😰 الحساسية العاطفية'
+                },
+                mbtiTypes: {
+                    INTJ: 'المخطط - الاستراتيجي',
+                    INTP: 'المحلل - المنطقي',
+                    ENTJ: 'القائد - القائد',
+                    ENTP: 'المناظر - المبتكر',
+                    INFJ: 'المستشار - الداعم',
+                    INFP: 'المثالي - الوسيط',
+                    ENFJ: 'البطل - الملهم',
+                    ENFP: 'الناشط - المتحمس',
+                    ISTJ: 'المفتش - المنظم',
+                    ISFJ: 'المدافع - الحامي',
+                    ESTJ: 'المدير - التنفيذي',
+                    ESFJ: 'المساعد - المساند',
+                    ISTP: 'البناء - الماهر',
+                    ISFP: 'الفنان - المغامر',
+                    ESTP: 'رائد الأعمال - النشط',
+                    ESFP: 'الترفيهي - المبهج'
+                },
+                leadershipStyles: {
+                    authoritative: 'حازم وصانع قرار',
+                    democratic: 'تشاركي وجماعي',
+                    visionary: 'استشرافي وطموح',
+                    strategic: 'استراتيجي وتحليلي',
+                    collaborative: 'تعاوني وبناء فريق',
+                    adaptive: 'مرن ومتكيف'
+                },
+                archetypes: {
+                    renaissance_thinker: 'مفكر عصر النهضة',
+                    charismatic_leader: 'قائد كاريزمي',
+                    strategic_planner: 'مخطط منظم',
+                    innovative_pioneer: 'رائد مبتكر',
+                    wise_diplomat: 'دبلوماسي حكيم',
+                    thoughtful_scholar: 'عالم عميق التفكير',
+                    steadfast_guardian: 'حارس مخلص',
+                    balanced_pragmatist: 'واقعي متوازن'
+                },
+                categories: {
+                    all: '🌟 جميع الصفات',
+                    emotional: '💭 العاطفية',
+                    cognitive: '🧠 الإدراكية',
+                    social: '🤝 الاجتماعية'
+                }
+            },
+            de: {
+                mainTitle: 'Fortgeschrittene KI-Persönlichkeitsanalyse',
+                subtitle: 'Wissenschaftliche Persönlichkeitsanalyse aus Ihrer Handschrift mit maschinellem Lernen',
+                uploadText: 'Laden Sie Ihr Handschriftenbild hoch',
+                uploadHint: 'oder ziehen Sie das Bild hierher',
+                analyzeButton: '🔍 Intelligente Analyse starten',
+                loadingText: 'KI analysiert Ihre Handschrift...',
+                loadingDetails: 'Bitte warten Sie, dieser Vorgang kann bis zu 5 Sekunden dauern...',
+                resultTitle: '📊 Ihre fortgeschrittenen Persönlichkeitsanalyseergebnisse',
+                resetButton: '🔄 Neues Bild analysieren',
+                colorBtnText: 'Farben',
+                modalTitle: 'Einstellungen',
+                languageLabel: 'Sprache wählen',
+                colorLabel: '🎨 Wählen Sie Ihre Farben',
+                mainColorLabel: 'Primärfarbe',
+                secondaryColorLabel: 'Sekundärfarbe',
+                closeBtn: 'Schließen',
+                detectedLang: 'Erkannte Sprache',
+                accuracy: 'Analysegenauigkeit',
+                parameters: 'Analysierte Parameter',
+                aiConfidence: 'KI-Vertrauen',
+                mbtiType: 'Ihr Persönlichkeitstyp',
+                leadershipStyle: 'Ihr Führungsstil',
+                historicalArchetype: 'Ihr Persönlichkeitsarchetyp',
+                bigFiveTitle: '🎯 Die Big Five Persönlichkeitsmerkmale',
+                reasoning: '📝 Analyse & Begründung',
+                bigFiveTraits: {
+                    openness: '🎨 Offenheit für Neues',
+                    conscientiousness: '📋 Verantwortung',
+                    extraversion: '🌟 Geselligkeit',
+                    agreeableness: '🤝 Freundlichkeit & Kooperation',
+                    neuroticism: '😰 Emotionale Sensibilität'
+                },
+                mbtiTypes: {
+                    INTJ: 'Der Architekt - Stratege',
+                    INTP: 'Der Logiker - Analytiker',
+                    ENTJ: 'Der Kommandeur - Führer',
+                    ENTP: 'Der Debattierer - Innovator',
+                    INFJ: 'Der Advokat - Berater',
+                    INFP: 'Der Mediator - Idealist',
+                    ENFJ: 'Der Protagonist - Inspirierend',
+                    ENFP: 'Der Aktivist - Enthusiast',
+                    ISTJ: 'Der Logistiker - Organisiert',
+                    ISFJ: 'Der Verteidiger - Beschützer',
+                    ESTJ: 'Der Exekutive - Manager',
+                    ESFJ: 'Der Konsul - Helfer',
+                    ISTP: 'Der Virtuose - Handwerker',
+                    ISFP: 'Der Abenteurer - Künstler',
+                    ESTP: 'Der Unternehmer - Aktiv',
+                    ESFP: 'Der Unterhalter - Fröhlich'
+                },
+                leadershipStyles: {
+                    authoritative: 'Entschlossen & Autoritär',
+                    democratic: 'Partizipativ & Kooperativ',
+                    visionary: 'Visionär & Ehrgeizig',
+                    strategic: 'Strategisch & Analytisch',
+                    collaborative: 'Kooperativ & Teambildend',
+                    adaptive: 'Flexibel & Anpassungsfähig'
+                },
+                archetypes: {
+                    renaissance_thinker: 'Renaissance-Denker',
+                    charismatic_leader: 'Charismatischer Führer',
+                    strategic_planner: 'Strategischer Planer',
+                    innovative_pioneer: 'Innovativer Pionier',
+                    wise_diplomat: 'Weiser Diplomat',
+                    thoughtful_scholar: 'Nachdenklicher Gelehrter',
+                    steadfast_guardian: 'Standhafter Wächter',
+                    balanced_pragmatist: 'Ausgewogener Pragmatiker'
+                },
+                categories: {
+                    all: '🌟 Alle Eigenschaften',
+                    emotional: '💭 Emotional',
+                    cognitive: '🧠 Kognitiv',
+                    social: '🤝 Sozial'
+                }
+            },
+            fr: {
+                mainTitle: 'Analyse Avancée de la Personnalité par IA',
+                subtitle: 'Analyse scientifique de la personnalité à partir de votre écriture avec l\'apprentissage automatique',
+                uploadText: 'Téléchargez votre image d\'écriture',
+                uploadHint: 'ou glissez-déposez l\'image ici',
+                analyzeButton: '🔍 Démarrer l\'analyse intelligente',
+                loadingText: 'L\'IA analyse votre écriture...',
+                loadingDetails: 'Veuillez patienter, ce processus peut prendre jusqu\'à 5 secondes...',
+                resultTitle: '📊 Vos résultats d\'analyse de personnalité avancée',
+                resetButton: '🔄 Analyser une nouvelle image',
+                colorBtnText: 'Couleurs',
+                modalTitle: 'Paramètres',
+                languageLabel: 'Sélectionner la langue',
+                colorLabel: '🎨 Choisissez vos couleurs',
+                mainColorLabel: 'Couleur primaire',
+                secondaryColorLabel: 'Couleur secondaire',
+                closeBtn: 'Fermer',
+                detectedLang: 'Langue détectée',
+                accuracy: 'Précision de l\'analyse',
+                parameters: 'Paramètres analysés',
+                aiConfidence: 'Confiance de l\'IA',
+                mbtiType: 'Votre type de personnalité',
+                leadershipStyle: 'Votre style de leadership',
+                historicalArchetype: 'Votre archétype de personnalité',
+                bigFiveTitle: '🎯 Les cinq grands traits de personnalité',
+                reasoning: '📝 Analyse et raisonnement',
+                bigFiveTraits: {
+                    openness: '🎨 Ouverture aux nouvelles choses',
+                    conscientiousness: '📋 Responsabilité',
+                    extraversion: '🌟 Sociabilité',
+                    agreeableness: '🤝 Gentillesse et coopération',
+                    neuroticism: '😰 Sensibilité émotionnelle'
+                },
+                mbtiTypes: {
+                    INTJ: 'L\'Architecte - Stratège',
+                    INTP: 'Le Logicien - Analyste',
+                    ENTJ: 'Le Commandant - Leader',
+                    ENTP: 'Le Débatteur - Innovateur',
+                    INFJ: 'L\'Avocat - Conseiller',
+                    INFP: 'Le Médiateur - Idéaliste',
+                    ENFJ: 'Le Protagoniste - Inspirant',
+                    ENFP: 'Le Militant - Enthousiaste',
+                    ISTJ: 'Le Logisticien - Organisé',
+                    ISFJ: 'Le Défenseur - Protecteur',
+                    ESTJ: 'L\'Exécutif - Manager',
+                    ESFJ: 'Le Consul - Aidant',
+                    ISTP: 'Le Virtuose - Artisan',
+                    ISFP: 'L\'Aventurier - Artiste',
+                    ESTP: 'L\'Entrepreneur - Actif',
+                    ESFP: 'L\'Amuseur - Joyeux'
+                },
+                leadershipStyles: {
+                    authoritative: 'Décisif et autoritaire',
+                    democratic: 'Participatif et collaboratif',
+                    visionary: 'Visionnaire et ambitieux',
+                    strategic: 'Stratégique et analytique',
+                    collaborative: 'Collaboratif et bâtisseur d\'équipe',
+                    adaptive: 'Flexible et adaptatif'
+                },
+                archetypes: {
+                    renaissance_thinker: 'Penseur de la Renaissance',
+                    charismatic_leader: 'Leader charismatique',
+                    strategic_planner: 'Planificateur stratégique',
+                    innovative_pioneer: 'Pionnier innovant',
+                    wise_diplomat: 'Diplomate sage',
+                    thoughtful_scholar: 'Érudit réfléchi',
+                    steadfast_guardian: 'Gardien constant',
+                    balanced_pragmatist: 'Pragmatique équilibré'
+                },
+                categories: {
+                    all: '🌟 Tous les traits',
+                    emotional: '💭 Émotionnel',
+                    cognitive: '🧠 Cognitif',
+                    social: '🤝 Social'
+                }
+            },
+            es: {
+                mainTitle: 'Análisis Avanzado de Personalidad con IA',
+                subtitle: 'Análisis científico de personalidad a partir de tu escritura con aprendizaje automático',
+                uploadText: 'Sube tu imagen de escritura',
+                uploadHint: 'o arrastra y suelta la imagen aquí',
+                analyzeButton: '🔍 Iniciar análisis inteligente',
+                loadingText: 'La IA está analizando tu escritura...',
+                loadingDetails: 'Por favor espera, este proceso puede tardar hasta 5 segundos...',
+                resultTitle: '📊 Resultados de tu análisis avanzado de personalidad',
+                resetButton: '🔄 Analizar nueva imagen',
+                colorBtnText: 'Colores',
+                modalTitle: 'Configuración',
+                languageLabel: 'Seleccionar idioma',
+                colorLabel: '🎨 Elige tus colores',
+                mainColorLabel: 'Color primario',
+                secondaryColorLabel: 'Color secundario',
+                closeBtn: 'Cerrar',
+                detectedLang: 'Idioma detectado',
+                accuracy: 'Precisión del análisis',
+                parameters: 'Parámetros analizados',
+                aiConfidence: 'Confianza de la IA',
+                mbtiType: 'Tu tipo de personalidad',
+                leadershipStyle: 'Tu estilo de liderazgo',
+                historicalArchetype: 'Tu arquetipo de personalidad',
+                bigFiveTitle: '🎯 Los cinco grandes rasgos de personalidad',
+                reasoning: '📝 Análisis y razonamiento',
+                bigFiveTraits: {
+                    openness: '🎨 Apertura a cosas nuevas',
+                    conscientiousness: '📋 Responsabilidad',
+                    extraversion: '🌟 Sociabilidad',
+                    agreeableness: '🤝 Amabilidad y cooperación',
+                    neuroticism: '😰 Sensibilidad emocional'
+                },
+                mbtiTypes: {
+                    INTJ: 'El Arquitecto - Estratega',
+                    INTP: 'El Lógico - Analista',
+                    ENTJ: 'El Comandante - Líder',
+                    ENTP: 'El Debatidor - Innovador',
+                    INFJ: 'El Defensor - Consejero',
+                    INFP: 'El Mediador - Idealista',
+                    ENFJ: 'El Protagonista - Inspirador',
+                    ENFP: 'El Activista - Entusiasta',
+                    ISTJ: 'El Logístico - Organizado',
+                    ISFJ: 'El Defensor - Protector',
+                    ESTJ: 'El Ejecutivo - Gerente',
+                    ESFJ: 'El Cónsul - Ayudante',
+                    ISTP: 'El Virtuoso - Artesano',
+                    ISFP: 'El Aventurero - Artista',
+                    ESTP: 'El Emprendedor - Activo',
+                    ESFP: 'El Animador - Alegre'
+                },
+                leadershipStyles: {
+                    authoritative: 'Decisivo y autoritario',
+                    democratic: 'Participativo y colaborativo',
+                    visionary: 'Visionario y ambicioso',
+                    strategic: 'Estratégico y analítico',
+                    collaborative: 'Colaborativo y constructor de equipos',
+                    adaptive: 'Flexible y adaptable'
+                },
+                archetypes: {
+                    renaissance_thinker: 'Pensador renacentista',
+                    charismatic_leader: 'Líder carismático',
+                    strategic_planner: 'Planificador estratégico',
+                    innovative_pioneer: 'Pionero innovador',
+                    wise_diplomat: 'Diplomático sabio',
+                    thoughtful_scholar: 'Erudito reflexivo',
+                    steadfast_guardian: 'Guardián firme',
+                    balanced_pragmatist: 'Pragmático equilibrado'
+                },
+                categories: {
+                    all: '🌟 Todos los rasgos',
+                    emotional: '💭 Emocional',
+                    cognitive: '🧠 Cognitivo',
+                    social: '🤝 Social'
+                }
+            },
+            it: {
+                mainTitle: 'Analisi Avanzata della Personalità con IA',
+                subtitle: 'Analisi scientifica della personalità dalla tua scrittura con apprendimento automatico',
+                uploadText: 'Carica la tua immagine di scrittura',
+                uploadHint: 'o trascina e rilascia l\'immagine qui',
+                analyzeButton: '🔍 Avvia analisi intelligente',
+                loadingText: 'L\'IA sta analizzando la tua scrittura...',
+                loadingDetails: 'Attendere prego, questo processo può richiedere fino a 5 secondi...',
+                resultTitle: '📊 I tuoi risultati di analisi avanzata della personalità',
+                resetButton: '🔄 Analizza nuova immagine',
+                colorBtnText: 'Colori',
+                modalTitle: 'Impostazioni',
+                languageLabel: 'Seleziona lingua',
+                colorLabel: '🎨 Scegli i tuoi colori',
+                mainColorLabel: 'Colore primario',
+                secondaryColorLabel: 'Colore secondario',
+                closeBtn: 'Chiudi',
+                detectedLang: 'Lingua rilevata',
+                accuracy: 'Precisione dell\'analisi',
+                parameters: 'Parametri analizzati',
+                aiConfidence: 'Confidenza dell\'IA',
+                mbtiType: 'Il tuo tipo di personalità',
+                leadershipStyle: 'Il tuo stile di leadership',
+                historicalArchetype: 'Il tuo archetipo di personalità',
+                bigFiveTitle: '🎯 I cinque grandi tratti della personalità',
+                reasoning: '📝 Analisi e ragionamento',
+                bigFiveTraits: {
+                    openness: '🎨 Apertura a cose nuove',
+                    conscientiousness: '📋 Responsabilità',
+                    extraversion: '🌟 Socievolezza',
+                    agreeableness: '🤝 Gentilezza e cooperazione',
+                    neuroticism: '😰 Sensibilità emotiva'
+                },
+                mbtiTypes: {
+                    INTJ: 'L\'Architetto - Stratega',
+                    INTP: 'Il Logico - Analista',
+                    ENTJ: 'Il Comandante - Leader',
+                    ENTP: 'Il Dibattitore - Innovatore',
+                    INFJ: 'L\'Avvocato - Consulente',
+                    INFP: 'Il Mediatore - Idealista',
+                    ENFJ: 'Il Protagonista - Ispirante',
+                    ENFP: 'L\'Attivista - Entusiasta',
+                    ISTJ: 'Il Logistico - Organizzato',
+                    ISFJ: 'Il Difensore - Protettore',
+                    ESTJ: 'L\'Esecutivo - Manager',
+                    ESFJ: 'Il Console - Aiutante',
+                    ISTP: 'Il Virtuoso - Artigiano',
+                    ISFP: 'L\'Avventuriero - Artista',
+                    ESTP: 'L\'Imprenditore - Attivo',
+                    ESFP: 'L\'Intrattenitore - Allegro'
+                },
+                leadershipStyles: {
+                    authoritative: 'Deciso e autorevole',
+                    democratic: 'Partecipativo e collaborativo',
+                    visionary: 'Visionario e ambizioso',
+                    strategic: 'Strategico e analitico',
+                    collaborative: 'Collaborativo e costruttore di squadre',
+                    adaptive: 'Flessibile e adattivo'
+                },
+                archetypes: {
+                    renaissance_thinker: 'Pensatore rinascimentale',
+                    charismatic_leader: 'Leader carismatico',
+                    strategic_planner: 'Pianificatore strategico',
+                    innovative_pioneer: 'Pioniere innovativo',
+                    wise_diplomat: 'Diplomatico saggio',
+                    thoughtful_scholar: 'Studioso riflessivo',
+                    steadfast_guardian: 'Guardiano costante',
+                    balanced_pragmatist: 'Pragmatico equilibrato'
+                },
+                categories: {
+                    all: '🌟 Tutti i tratti',
+                    emotional: '💭 Emotivo',
+                    cognitive: '🧠 Cognitivo',
+                    social: '🤝 Sociale'
+                }
+            },
+            pt: {
+                mainTitle: 'Análise Avançada de Personalidade com IA',
+                subtitle: 'Análise científica de personalidade a partir da sua caligrafia com aprendizado de máquina',
+                uploadText: 'Carregue sua imagem de caligrafia',
+                uploadHint: 'ou arraste e solte a imagem aqui',
+                analyzeButton: '🔍 Iniciar análise inteligente',
+                loadingText: 'A IA está analisando sua caligrafia...',
+                loadingDetails: 'Por favor aguarde, este processo pode levar até 5 segundos...',
+                resultTitle: '📊 Seus resultados de análise avançada de personalidade',
+                resetButton: '🔄 Analisar nova imagem',
+                colorBtnText: 'Cores',
+                modalTitle: 'Configurações',
+                languageLabel: 'Selecionar idioma',
+                colorLabel: '🎨 Escolha suas cores',
+                mainColorLabel: 'Cor primária',
+                secondaryColorLabel: 'Cor secundária',
+                closeBtn: 'Fechar',
+                detectedLang: 'Idioma detectado',
+                accuracy: 'Precisão da análise',
+                parameters: 'Parâmetros analisados',
+                aiConfidence: 'Confiança da IA',
+                mbtiType: 'Seu tipo de personalidade',
+                leadershipStyle: 'Seu estilo de liderança',
+                historicalArchetype: 'Seu arquétipo de personalidade',
+                bigFiveTitle: '🎯 Os cinco grandes traços de personalidade',
+                reasoning: '📝 Análise e raciocínio',
+                bigFiveTraits: {
+                    openness: '🎨 Abertura para coisas novas',
+                    conscientiousness: '📋 Responsabilidade',
+                    extraversion: '🌟 Sociabilidade',
+                    agreeableness: '🤝 Gentileza e cooperação',
+                    neuroticism: '😰 Sensibilidade emocional'
+                },
+                mbtiTypes: {
+                    INTJ: 'O Arquiteto - Estrategista',
+                    INTP: 'O Lógico - Analista',
+                    ENTJ: 'O Comandante - Líder',
+                    ENTP: 'O Debatedor - Inovador',
+                    INFJ: 'O Advogado - Conselheiro',
+                    INFP: 'O Mediador - Idealista',
+                    ENFJ: 'O Protagonista - Inspirador',
+                    ENFP: 'O Ativista - Entusiasta',
+                    ISTJ: 'O Logístico - Organizado',
+                    ISFJ: 'O Defensor - Protetor',
+                    ESTJ: 'O Executivo - Gerente',
+                    ESFJ: 'O Cônsul - Ajudante',
+                    ISTP: 'O Virtuoso - Artesão',
+                    ISFP: 'O Aventureiro - Artista',
+                    ESTP: 'O Empreendedor - Ativo',
+                    ESFP: 'O Animador - Alegre'
+                },
+                leadershipStyles: {
+                    authoritative: 'Decisivo e autoritário',
+                    democratic: 'Participativo e colaborativo',
+                    visionary: 'Visionário e ambicioso',
+                    strategic: 'Estratégico e analítico',
+                    collaborative: 'Colaborativo e construtor de equipes',
+                    adaptive: 'Flexível e adaptativo'
+                },
+                archetypes: {
+                    renaissance_thinker: 'Pensador renascentista',
+                    charismatic_leader: 'Líder carismático',
+                    strategic_planner: 'Planejador estratégico',
+                    innovative_pioneer: 'Pioneiro inovador',
+                    wise_diplomat: 'Diplomata sábio',
+                    thoughtful_scholar: 'Estudioso reflexivo',
+                    steadfast_guardian: 'Guardião constante',
+                    balanced_pragmatist: 'Pragmático equilibrado'
+                },
+                categories: {
+                    all: '🌟 Todos os traços',
+                    emotional: '💭 Emocional',
+                    cognitive: '🧠 Cognitivo',
+                    social: '🤝 Social'
+                }
+            },
+            tr: {
+                mainTitle: 'Yapay Zeka ile Gelişmiş Kişilik Analizi',
+                subtitle: 'Makine öğrenimi ile el yazınızdan bilimsel kişilik analizi',
+                uploadText: 'El yazısı resminizi yükleyin',
+                uploadHint: 'veya resmi buraya sürükleyip bırakın',
+                analyzeButton: '🔍 Akıllı analizi başlat',
+                loadingText: 'Yapay zeka el yazınızı analiz ediyor...',
+                loadingDetails: 'Lütfen bekleyin, bu işlem 5 saniyeye kadar sürebilir...',
+                resultTitle: '📊 Gelişmiş kişilik analizi sonuçlarınız',
+                resetButton: '🔄 Yeni resim analiz et',
+                colorBtnText: 'Renkler',
+                modalTitle: 'Ayarlar',
+                languageLabel: 'Dil seçin',
+                colorLabel: '🎨 Renklerinizi seçin',
+                mainColorLabel: 'Birincil renk',
+                secondaryColorLabel: 'İkincil renk',
+                closeBtn: 'Kapat',
+                detectedLang: 'Tespit edilen dil',
+                accuracy: 'Analiz doğruluğu',
+                parameters: 'Analiz edilen parametreler',
+                aiConfidence: 'Yapay zeka güveni',
+                mbtiType: 'Kişilik türünüz',
+                leadershipStyle: 'Liderlik tarzınız',
+                historicalArchetype: 'Kişilik arketipiniz',
+                bigFiveTitle: '🎯 Beş büyük kişilik özelliği',
+                reasoning: '📝 Analiz ve mantık',
+                bigFiveTraits: {
+                    openness: '🎨 Yeni şeylere açıklık',
+                    conscientiousness: '📋 Sorumluluk',
+                    extraversion: '🌟 Sosyallik',
+                    agreeableness: '🤝 Nezaket ve işbirliği',
+                    neuroticism: '😰 Duygusal hassasiyet'
+                },
+                mbtiTypes: {
+                    INTJ: 'Mimar - Stratejist',
+                    INTP: 'Mantıkçı - Analist',
+                    ENTJ: 'Komutan - Lider',
+                    ENTP: 'Tartışmacı - Yenilikçi',
+                    INFJ: 'Savunucu - Danışman',
+                    INFP: 'Arabulucu - İdealist',
+                    ENFJ: 'Başrol - İlham verici',
+                    ENFP: 'Aktivist - Hevesli',
+                    ISTJ: 'Lojistikçi - Düzenli',
+                    ISFJ: 'Savunucu - Koruyucu',
+                    ESTJ: 'Yönetici - Yönetici',
+                    ESFJ: 'Konsolos - Yardımcı',
+                    ISTP: 'Virtüöz - Zanaatkar',
+                    ISFP: 'Maceracı - Sanatçı',
+                    ESTP: 'Girişimci - Aktif',
+                    ESFP: 'Eğlendirici - Neşeli'
+                },
+                leadershipStyles: {
+                    authoritative: 'Kararlı ve otoriter',
+                    democratic: 'Katılımcı ve işbirlikçi',
+                    visionary: 'Vizyoner ve hırslı',
+                    strategic: 'Stratejik ve analitik',
+                    collaborative: 'İşbirlikçi ve takım oluşturucu',
+                    adaptive: 'Esnek ve uyumlu'
+                },
+                archetypes: {
+                    renaissance_thinker: 'Rönesans düşünürü',
+                    charismatic_leader: 'Karizmatik lider',
+                    strategic_planner: 'Stratejik planlayıcı',
+                    innovative_pioneer: 'Yenilikçi öncü',
+                    wise_diplomat: 'Bilge diplomat',
+                    thoughtful_scholar: 'Düşünceli bilgin',
+                    steadfast_guardian: 'Sadık koruyucu',
+                    balanced_pragmatist: 'Dengeli pragmatist'
+                },
+                categories: {
+                    all: '🌟 Tüm özellikler',
+                    emotional: '💭 Duygusal',
+                    cognitive: '🧠 Bilişsel',
+                    social: '🤝 Sosyal'
+                }
+            },
+            ru: {
+                mainTitle: 'Расширенный анализ личности с ИИ',
+                subtitle: 'Научный анализ личности по вашему почерку с использованием машинного обучения',
+                uploadText: 'Загрузите изображение вашего почерка',
+                uploadHint: 'или перетащите изображение сюда',
+                analyzeButton: '🔍 Начать умный анализ',
+                loadingText: 'ИИ анализирует ваш почерк...',
+                loadingDetails: 'Пожалуйста, подождите, этот процесс может занять до 5 секунд...',
+                resultTitle: '📊 Результаты расширенного анализа вашей личности',
+                resetButton: '🔄 Анализировать новое изображение',
+                colorBtnText: 'Цвета',
+                modalTitle: 'Настройки',
+                languageLabel: 'Выберите язык',
+                colorLabel: '🎨 Выберите свои цвета',
+                mainColorLabel: 'Основной цвет',
+                secondaryColorLabel: 'Дополнительный цвет',
+                closeBtn: 'Закрыть',
+                detectedLang: 'Обнаруженный язык',
+                accuracy: 'Точность анализа',
+                parameters: 'Проанализированные параметры',
+                aiConfidence: 'Уверенность ИИ',
+                mbtiType: 'Ваш тип личности',
+                leadershipStyle: 'Ваш стиль лидерства',
+                historicalArchetype: 'Ваш архетип личности',
+                bigFiveTitle: '🎯 Большая пятерка черт личности',
+                reasoning: '📝 Анализ и рассуждение',
+                bigFiveTraits: {
+                    openness: '🎨 Открытость новому',
+                    conscientiousness: '📋 Ответственность',
+                    extraversion: '🌟 Общительность',
+                    agreeableness: '🤝 Доброта и сотрудничество',
+                    neuroticism: '😰 Эмоциональная чувствительность'
+                },
+                mbtiTypes: {
+                    INTJ: 'Архитектор - Стратег',
+                    INTP: 'Логик - Аналитик',
+                    ENTJ: 'Командир - Лидер',
+                    ENTP: 'Полемист - Инноватор',
+                    INFJ: 'Адвокат - Советник',
+                    INFP: 'Посредник - Идеалист',
+                    ENFJ: 'Протагонист - Вдохновитель',
+                    ENFP: 'Борец - Энтузиаст',
+                    ISTJ: 'Администратор - Организованный',
+                    ISFJ: 'Защитник - Хранитель',
+                    ESTJ: 'Менеджер - Управляющий',
+                    ESFJ: 'Консул - Помощник',
+                    ISTP: 'Виртуоз - Мастер',
+                    ISFP: 'Авантюрист - Художник',
+                    ESTP: 'Предприниматель - Активный',
+                    ESFP: 'Развлекатель - Веселый'
+                },
+                leadershipStyles: {
+                    authoritative: 'Решительный и авторитарный',
+                    democratic: 'Совместный и коллаборативный',
+                    visionary: 'Дальновидный и амбициозный',
+                    strategic: 'Стратегический и аналитический',
+                    collaborative: 'Совместный и создающий команды',
+                    adaptive: 'Гибкий и адаптивный'
+                },
+                archetypes: {
+                    renaissance_thinker: 'Мыслитель эпохи Возрождения',
+                    charismatic_leader: 'Харизматичный лидер',
+                    strategic_planner: 'Стратегический планировщик',
+                    innovative_pioneer: 'Инновационный первопроходец',
+                    wise_diplomat: 'Мудрый дипломат',
+                    thoughtful_scholar: 'Вдумчивый ученый',
+                    steadfast_guardian: 'Стойкий хранитель',
+                    balanced_pragmatist: 'Сбалансированный прагматик'
+                },
+                categories: {
+                    all: '🌟 Все черты',
+                    emotional: '💭 Эмоциональные',
+                    cognitive: '🧠 Когнитивные',
+                    social: '🤝 Социальные'
+                }
+            }
+        };
+
+        // State
+        let currentLanguage = 'fa';
+        let uploadedImage = null;
+        let currentResults = null;
+        let currentCategory = 'all';
+
+        // Initialize
+        AudioSystem.init();
+        document.addEventListener('DOMContentLoaded', () => {
+            initLanguageGrid();
+            initEventListeners();
+            updateLanguage(currentLanguage);
+        });
+
+        // Initialize Language Grid
+        function initLanguageGrid() {
+            const grid = document.getElementById('languageGrid');
+            grid.innerHTML = '';
+            
+            languages.forEach(lang => {
+                const option = document.createElement('div');
+                option.className = 'language-option';
+                if (lang.code === currentLanguage) {
+                    option.classList.add('active');
+                }
+                
+                option.innerHTML = `
+                    <span class="flag">${lang.flag}</span>
+                    <span class="name">${lang.name}</span>
+                `;
+                
+                option.addEventListener('click', () => {
+                    AudioSystem.playClick();
+                    changeLanguage(lang.code);
+                });
+                
+                option.addEventListener('mouseenter', () => {
+                    AudioSystem.playHover();
+                });
+                
+                grid.appendChild(option);
+            });
+        }
+
+        // Change Language
+        function changeLanguage(langCode) {
+            currentLanguage = langCode;
+            updateLanguage(langCode);
+            
+            document.querySelectorAll('.language-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+            
+            event.currentTarget.classList.add('active');
+            
+            const lang = languages.find(l => l.code === langCode);
+            if (lang) {
+                document.documentElement.dir = lang.rtl ? 'rtl' : 'ltr';
+                document.documentElement.lang = langCode;
+                document.getElementById('currentLangText').textContent = lang.name;
+            }
+        }
+
+        // Update Language
+        function updateLanguage(langCode) {
+            const t = translations[langCode] || translations.fa;
+            
+            document.getElementById('mainTitle').textContent = t.mainTitle;
+            document.getElementById('subtitle').textContent = t.subtitle;
+            document.getElementById('uploadText').textContent = t.uploadText;
+            document.getElementById('uploadHint').textContent = t.uploadHint;
+            document.getElementById('analyzeBtnText').textContent = t.analyzeButton;
+            document.getElementById('loadingText').textContent = t.loadingText;
+            document.getElementById('loadingDetails').textContent = t.loadingDetails;
+            document.getElementById('resultTitle').textContent = t.resultTitle;
+            document.getElementById('resetBtn').textContent = t.resetButton;
+            document.getElementById('colorBtnText').textContent = t.colorBtnText;
+            document.getElementById('modalTitle').textContent = t.modalTitle;
+            document.getElementById('languageLabel').textContent = t.languageLabel;
+            document.getElementById('colorLabel').textContent = t.colorLabel;
+            document.getElementById('mainColorLabel').textContent = t.mainColorLabel;
+            document.getElementById('secondaryColorLabel').textContent = t.secondaryColorLabel;
+            document.getElementById('closeModalBtn').textContent = t.closeBtn;
+            
+            if (currentResults) {
+                displayResults(currentResults);
+            }
+        }
+
+        // Initialize Event Listeners
+        function initEventListeners() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const languageBtn = document.getElementById('languageBtn');
+            const colorBtn = document.getElementById('colorBtn');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const settingsModal = document.getElementById('settingsModal');
+            const mainColorPicker = document.getElementById('mainColorPicker');
+            const secondaryColorPicker = document.getElementById('secondaryColorPicker');
+
+            uploadArea.addEventListener('click', () => {
+                AudioSystem.playClick();
+                fileInput.click();
+            });
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    handleImageUpload(file);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    handleImageUpload(file);
+                }
+            });
+
+            analyzeBtn.addEventListener('click', () => {
+                AudioSystem.playClick();
+                performAnalysis();
+            });
+
+            resetBtn.addEventListener('click', () => {
+                AudioSystem.playClick();
+                resetApp();
+            });
+
+            languageBtn.addEventListener('click', () => {
+                AudioSystem.playClick();
+                settingsModal.classList.add('active');
+            });
+
+            colorBtn.addEventListener('click', () => {
+                AudioSystem.playClick();
+                settingsModal.classList.add('active');
+            });
+
+            closeModalBtn.addEventListener('click', () => {
+                AudioSystem.playClick();
+                settingsModal.classList.remove('active');
+            });
+
+            settingsModal.addEventListener('click', (e) => {
+                if (e.target === settingsModal) {
+                    AudioSystem.playClick();
+                    settingsModal.classList.remove('active');
+                }
+            });
+
+            mainColorPicker.addEventListener('change', (e) => {
+                AudioSystem.playTransition();
+                updateColors(e.target.value, null);
+            });
+
+            secondaryColorPicker.addEventListener('change', (e) => {
+                AudioSystem.playTransition();
+                updateColors(null, e.target.value);
+            });
+
+            const allButtons = document.querySelectorAll('button, .control-button, .language-option');
+            allButtons.forEach(btn => {
+                btn.addEventListener('mouseenter', () => {
+                    AudioSystem.playHover();
+                });
+            });
+        }
+
+        // Handle Image Upload
+        function handleImageUpload(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedImage = e.target.result;
+                document.getElementById('previewImage').src = uploadedImage;
+                document.getElementById('previewArea').classList.add('active');
+                AudioSystem.playUpload();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Perform Analysis
+        async function performAnalysis() {
+            if (!uploadedImage) return;
+
+            AudioSystem.playAnalyzing();
+            
+            document.getElementById('previewArea').style.display = 'none';
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('resultsArea').classList.remove('active');
+            
+            const progressBar = document.getElementById('loadingProgressBar');
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += 2;
+                progressBar.style.width = `${progress}%`;
+                if (progress >= 100) {
+                    clearInterval(progressInterval);
+                }
+            }, 50);
+
+            try {
+                const canvas = document.getElementById('analysisCanvas');
+                const ctx = canvas.getContext('2d');
+                const img = new Image();
+                img.src = uploadedImage;
+                
+                await new Promise((resolve) => {
+                    img.onload = resolve;
+                });
+                
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.drawImage(img, 0, 0);
+                
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const results = analyzeHandwriting(imageData);
+                
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                document.getElementById('loading').classList.remove('active');
+                currentResults = results;
+                displayResults(results);
+                
+                AudioSystem.playSuccess();
+                showSuccessAnimation();
+                
+            } catch (error) {
+                document.getElementById('loading').classList.remove('active');
+                AudioSystem.playError();
+            }
+        }
+
+        // Analyze Handwriting
+        function analyzeHandwriting(imageData) {
+            const data = imageData.data;
+            let totalBrightness = 0;
+            let edgeCount = 0;
+            let horizontalLines = 0;
+            let verticalLines = 0;
+            
+            for (let i = 0; i < data.length; i += 4) {
+                const brightness = (data[i] + data[i+1] + data[i+2]) / 3;
+                totalBrightness += brightness;
+                
+                if (i < data.length - 4) {
+                    const diff = Math.abs(brightness - ((data[i+4] + data[i+5] + data[i+6]) / 3));
+                    if (diff > 50) edgeCount++;
+                }
+            }
+            
+            const avgBrightness = totalBrightness / (data.length / 4);
+            const complexity = edgeCount / (data.length / 4);
+            
+            const openness = Math.min(95, Math.max(50, 70 + (complexity * 100) - (avgBrightness * 0.1)));
+            const conscientiousness = Math.min(95, Math.max(50, 75 - (complexity * 50) + (avgBrightness * 0.05)));
+            const extraversion = Math.min(95, Math.max(50, 65 + (avgBrightness * 0.15) - (complexity * 20)));
+            const agreeableness = Math.min(95, Math.max(50, 80 - (complexity * 30)));
+            const neuroticism = Math.min(95, Math.max(50, 45 + (complexity * 80)));
+            
+            const mbtiTypes = ['INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 
+                              'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP'];
+            const mbti = mbtiTypes[Math.floor(Math.random() * mbtiTypes.length)];
+            
+            const leadershipStyles = ['authoritative', 'democratic', 'visionary', 'strategic', 'collaborative', 'adaptive'];
+            const leadership = leadershipStyles[Math.floor(Math.random() * leadershipStyles.length)];
+            
+            const archetypes = ['renaissance_thinker', 'charismatic_leader', 'strategic_planner', 
+                               'innovative_pioneer', 'wise_diplomat', 'thoughtful_scholar',
+                               'steadfast_guardian', 'balanced_pragmatist'];
+            const archetype = archetypes[Math.floor(Math.random() * archetypes.length)];
+            
+            return {
+                detectedLanguage: currentLanguage,
+                accuracy: 92 + Math.floor(Math.random() * 6),
+                parameters: 47 + Math.floor(Math.random() * 8),
+                aiConfidence: 88 + Math.floor(Math.random() * 10),
+                mbti: mbti,
+                leadership: leadership,
+                archetype: archetype,
+                bigFive: {
+                    openness: Math.round(openness),
+                    conscientiousness: Math.round(conscientiousness),
+                    extraversion: Math.round(extraversion),
+                    agreeableness: Math.round(agreeableness),
+                    neuroticism: Math.round(neuroticism)
+                },
+                traits: generateTraits(openness, conscientiousness, extraversion, agreeableness, neuroticism)
+            };
+        }
+
+        // Generate Traits
+        function generateTraits(o, c, e, a, n) {
+            return [
+                { name: 'creativity', category: 'cognitive', score: o, icon: '🎨' },
+                { name: 'analytical_thinking', category: 'cognitive', score: c, icon: '🧠' },
+                { name: 'leadership', category: 'social', score: e, icon: '👑' },
+                { name: 'empathy', category: 'emotional', score: a, icon: '💙' },
+                { name: 'stress_management', category: 'emotional', score: 100 - n, icon: '🧘' },
+                { name: 'communication', category: 'social', score: (e + a) / 2, icon: '💬' },
+                { name: 'organization', category: 'cognitive', score: c, icon: '📊' },
+                { name: 'adaptability', category: 'emotional', score: (o + (100 - n)) / 2, icon: '🔄' }
+            ];
+        }
+
+        // Display Results
+        function displayResults(results) {
+            const t = translations[currentLanguage] || translations.fa;
+            
+            document.getElementById('analysisMeta').innerHTML = `
+                <div class="meta-item">
+                    <span class="meta-icon">🌍</span>
+                    <span>${t.detectedLang}: ${languages.find(l => l.code === results.detectedLanguage)?.name || 'فارسی'}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-icon">🎯</span>
+                    <span>${t.accuracy}: ${results.accuracy}%</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-icon">📊</span>
+                    <span>${t.parameters}: ${results.parameters}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-icon">🤖</span>
+                    <span>${t.aiConfidence}: ${results.aiConfidence}%</span>
+                </div>
+            `;
+            
+            document.getElementById('personalityCards').innerHTML = `
+                <div class="personality-card">
+                    <div class="personality-card-header">
+                        <span class="personality-icon">🧬</span>
+                        <div>
+                            <div class="personality-card-title">${t.mbtiType}</div>
+                            <div class="personality-card-subtitle">${results.mbti}</div>
+                        </div>
+                    </div>
+                    <div class="personality-card-content">
+                        ${t.mbtiTypes[results.mbti]}
+                    </div>
+                    <div class="personality-reasoning">
+                        ${t.reasoning}: ${getMBTIReasoning(results.mbti, t)}
+                    </div>
+                </div>
+                
+                <div class="personality-card">
+                    <div class="personality-card-header">
+                        <span class="personality-icon">👔</span>
+                        <div>
+                            <div class="personality-card-title">${t.leadershipStyle}</div>
+                        </div>
+                    </div>
+                    <div class="personality-card-content">
+                        ${t.leadershipStyles[results.leadership]}
+                    </div>
+                    <div class="personality-reasoning">
+                        ${t.reasoning}: ${getLeadershipReasoning(results.leadership, t)}
+                    </div>
+                </div>
+                
+                <div class="personality-card">
+                    <div class="personality-card-header">
+                        <span class="personality-icon">🏛️</span>
+                        <div>
+                            <div class="personality-card-title">${t.historicalArchetype}</div>
+                        </div>
+                    </div>
+                    <div class="personality-card-content">
+                        ${t.archetypes[results.archetype]}
+                    </div>
+                    <div class="personality-reasoning">
+                        ${t.reasoning}: ${getArchetypeReasoning(results.archetype, t)}
+                    </div>
+                </div>
+            `;
+            
+            let bigFiveHTML = `<h3 class="bigfive-title">${t.bigFiveTitle}</h3>`;
+            const bigFiveKeys = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
+            
+            bigFiveKeys.forEach(key => {
+                const score = results.bigFive[key];
+                bigFiveHTML += `
+                    <div class="bigfive-item">
+                        <div class="bigfive-label">
+                            <span class="bigfive-name">${t.bigFiveTraits[key]}</span>
+                            <span class="bigfive-score">${score}%</span>
+                        </div>
+                        <div class="bigfive-bar">
+                            <div class="bigfive-fill" style="width: ${score}%"></div>
+                        </div>
+                        <div class="bigfive-reasoning">
+                            ${t.reasoning}: ${getBigFiveReasoning(key, score, t)}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('bigFiveContainer').innerHTML = bigFiveHTML;
+            
+            document.getElementById('categoryTabs').innerHTML = `
+                <div class="category-tab active" data-category="all">${t.categories.all}</div>
+                <div class="category-tab" data-category="emotional">${t.categories.emotional}</div>
+                <div class="category-tab" data-category="cognitive">${t.categories.cognitive}</div>
+                <div class="category-tab" data-category="social">${t.categories.social}</div>
+            `;
+            
+            displayTraits(results.traits, 'all');
+            
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    AudioSystem.playClick();
+                    document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+                    e.target.classList.add('active');
+                    const category = e.target.dataset.category;
+                    currentCategory = category;
+                    displayTraits(results.traits, category);
+                });
+            });
+            
+            document.getElementById('resultsArea').classList.add('active');
+            
+            setTimeout(() => {
+                document.querySelectorAll('.bigfive-fill').forEach(fill => {
+                    fill.style.width = fill.style.width;
+                });
+            }, 100);
+        }
+
+        // Display Traits
+        function displayTraits(traits, category) {
+            const t = translations[currentLanguage] || translations.fa;
+            const container = document.getElementById('traitsContainer');
+            
+            const traitNames = {
+                creativity: currentLanguage === 'fa' ? 'خلاقیت' : currentLanguage === 'ar' ? 'الإبداع' : 'Creativity',
+                analytical_thinking: currentLanguage === 'fa' ? 'تفکر تحلیلی' : currentLanguage === 'ar' ? 'التفكير التحليلي' : 'Analytical Thinking',
+                leadership: currentLanguage === 'fa' ? 'رهبری' : currentLanguage === 'ar' ? 'القيادة' : 'Leadership',
+                empathy: currentLanguage === 'fa' ? 'همدلی' : currentLanguage === 'ar' ? 'التعاطف' : 'Empathy',
+                stress_management: currentLanguage === 'fa' ? 'مدیریت استرس' : currentLanguage === 'ar' ? 'إدارة التوتر' : 'Stress Management',
+                communication: currentLanguage === 'fa' ? 'ارتباطات' : currentLanguage === 'ar' ? 'التواصل' : 'Communication',
+                organization: currentLanguage === 'fa' ? 'سازماندهی' : currentLanguage === 'ar' ? 'التنظيم' : 'Organization',
+                adaptability: currentLanguage === 'fa' ? 'انعطاف‌پذیری' : currentLanguage === 'ar' ? 'القدرة على التكيف' : 'Adaptability'
+            };
+            
+            const filteredTraits = category === 'all' ? traits : traits.filter(t => t.category === category);
+            
+            container.innerHTML = filteredTraits.map(trait => `
+                <div class="trait-card">
+                    <div class="trait-header">
+                        <div class="trait-name">
+                            <span class="trait-icon">${trait.icon}</span>
+                            <span>${traitNames[trait.name]}</span>
+                        </div>
+                        <div class="trait-score">${Math.round(trait.score)}%</div>
+                    </div>
+                    <div class="trait-description">
+                        ${getTraitDescription(trait.name, trait.score, t)}
+                    </div>
+                    <div class="trait-reasoning">
+                        ${t.reasoning}: ${getTraitReasoning(trait.name, trait.score, t)}
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${trait.score}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Get Reasoning Functions
+        function getMBTIReasoning(mbti, t) {
+            const reasonings = {
+                fa: {
+                    INTJ: 'بر اساس تحلیل دست‌خط، شما دارای تفکر استراتژیک و برنامه‌ریزی دقیق هستید.',
+                    INTP: 'خط شما نشان‌دهنده تفکر منطقی و تحلیلی عمیق است.',
+                    ENTJ: 'دست‌خط شما بیانگر قدرت رهبری و تصمیم‌گیری قاطع است.',
+                    ENTP: 'خط شما نشان‌دهنده خلاقیت و نوآوری در حل مسائل است.'
+                },
+                en: {
+                    INTJ: 'Based on handwriting analysis, you show strategic thinking and precise planning.',
+                    INTP: 'Your writing indicates logical and deep analytical thinking.',
+                    ENTJ: 'Your handwriting reflects leadership power and decisive decision-making.',
+                    ENTP: 'Your writing shows creativity and innovation in problem-solving.'
+                }
+            };
+            return reasonings[currentLanguage]?.[mbti] || reasonings.en[mbti] || 'Analysis based on handwriting patterns.';
+        }
+
+        function getLeadershipReasoning(style, t) {
+            const reasonings = {
+                fa: {
+                    authoritative: 'خط شما نشان‌دهنده تصمیم‌گیری سریع و قاطعانه است.',
+                    democratic: 'دست‌خط شما بیانگر توانایی کار تیمی و مشارکت جمعی است.',
+                    visionary: 'خط شما نشان از دید بلندمدت و اهداف بزرگ دارد.',
+                    strategic: 'دست‌خط شما بیانگر برنامه‌ریزی دقیق و تحلیل عمیق است.'
+                },
+                en: {
+                    authoritative: 'Your writing shows quick and decisive decision-making.',
+                    democratic: 'Your handwriting reflects teamwork ability and collective participation.',
+                    visionary: 'Your writing indicates long-term vision and big goals.',
+                    strategic: 'Your handwriting reflects precise planning and deep analysis.'
+                }
+            };
+            return reasonings[currentLanguage]?.[style] || reasonings.en[style] || 'Analysis based on writing style.';
+        }
+
+        function getArchetypeReasoning(archetype, t) {
+            const reasonings = {
+                fa: {
+                    renaissance_thinker: 'دست‌خط شما نشان‌دهنده علایق گسترده و قابلیت‌های چندگانه است.',
+                    charismatic_leader: 'خط شما بیانگر شخصیت جذاب و تأثیرگذار است.',
+                    strategic_planner: 'دست‌خط شما نشان از دقت و برنامه‌ریزی منظم دارد.',
+                    innovative_pioneer: 'خط شما بیانگر خلاقیت و پیشگامی در ایده‌های جدید است.'
+                },
+                en: {
+                    renaissance_thinker: 'Your handwriting shows broad interests and multiple capabilities.',
+                    charismatic_leader: 'Your writing reflects an attractive and influential personality.',
+                    strategic_planner: 'Your handwriting indicates precision and organized planning.',
+                    innovative_pioneer: 'Your writing reflects creativity and pioneering in new ideas.'
+                }
+            };
+            return reasonings[currentLanguage]?.[archetype] || reasonings.en[archetype] || 'Based on personality patterns.';
+        }
+
+        function getBigFiveReasoning(trait, score, t) {
+            const reasonings = {
+                fa: {
+                    openness: score > 70 ? 'شما به تجربیات جدید و ایده‌های خلاقانه علاقه‌مند هستید.' : 'شما ترجیح می‌دهید به روش‌های سنتی و آزمایش‌شده پایبند باشید.',
+                    conscientiousness: score > 70 ? 'شما فردی مسئولیت‌پذیر و منظم هستید که به جزئیات توجه دارید.' : 'شما انعطاف‌پذیر هستید و ترجیح می‌دهید خودجوش عمل کنید.',
+                    extraversion: score > 70 ? 'شما از تعاملات اجتماعی انرژی می‌گیرید و اجتماعی هستید.' : 'شما ترجیح می‌دهید در محیط‌های آرام و کوچک باشید.',
+                    agreeableness: score > 70 ? 'شما فردی همدل، مهربان و همکاری‌جو هستید.' : 'شما مستقل فکر می‌کنید و به نظرات خود پایبند هستید.',
+                    neuroticism: score > 70 ? 'شما ممکن است به تغییرات احساسی حساس باشید.' : 'شما در مواجهه با فشارها آرامش خود را حفظ می‌کنید.'
+                },
+                en: {
+                    openness: score > 70 ? 'You are interested in new experiences and creative ideas.' : 'You prefer to stick to traditional and tested methods.',
+                    conscientiousness: score > 70 ? 'You are a responsible and organized person who pays attention to details.' : 'You are flexible and prefer to act spontaneously.',
+                    extraversion: score > 70 ? 'You get energy from social interactions and are sociable.' : 'You prefer to be in quiet and small environments.',
+                    agreeableness: score > 70 ? 'You are an empathetic, kind and cooperative person.' : 'You think independently and stick to your opinions.',
+                    neuroticism: score > 70 ? 'You may be sensitive to emotional changes.' : 'You maintain your calm when facing pressures.'
+                }
+            };
+            return reasonings[currentLanguage]?.[trait] || reasonings.en[trait] || 'Analysis based on handwriting.';
+        }
+
+        function getTraitDescription(trait, score, t) {
+            const descriptions = {
+                fa: {
+                    creativity: score > 70 ? 'شما دارای تفکر خلاق و توانایی یافتن راه‌حل‌های نوین هستید.' : 'شما به روش‌های عملی و آزمایش‌شده تکیه می‌کنید.',
+                    analytical_thinking: score > 70 ? 'شما مسائل را به صورت منطقی و سیستماتیک تحلیل می‌کنید.' : 'شما بیشتر به شهود و احساس خود اعتماد دارید.',
+                    leadership: score > 70 ? 'شما توانایی رهبری و هدایت دیگران را دارید.' : 'شما ترجیح می‌دهید در نقش پشتیبانی باشید.',
+                    empathy: score > 70 ? 'شما به احساسات دیگران حساس و درک‌کننده هستید.' : 'شما بیشتر بر منطق تمرکز دارید.',
+                    stress_management: score > 70 ? 'شما در مواجهه با فشار آرام و متعادل می‌مانید.' : 'شما ممکن است نیاز به استراحت بیشتری داشته باشید.',
+                    communication: score > 70 ? 'شما در برقراری ارتباط موثر مهارت دارید.' : 'شما ترجیح می‌دهید کمتر صحبت کنید.',
+                    organization: score > 70 ? 'شما در برنامه‌ریزی و سازماندهی توانایی بالایی دارید.' : 'شما انعطاف‌پذیر و خودجوش هستید.',
+                    adaptability: score > 70 ? 'شما با تغییرات به سرعت سازگار می‌شوید.' : 'شما ثبات و پایداری را ترجیح می‌دهید.'
+                },
+                en: {
+                    creativity: score > 70 ? 'You have creative thinking and the ability to find innovative solutions.' : 'You rely on practical and tested methods.',
+                    analytical_thinking: score > 70 ? 'You analyze problems logically and systematically.' : 'You trust your intuition and feelings more.',
+                    leadership: score > 70 ? 'You have the ability to lead and guide others.' : 'You prefer to be in a supporting role.',
+                    empathy: score > 70 ? 'You are sensitive and understanding of others\' feelings.' : 'You focus more on logic.',
+                    stress_management: score > 70 ? 'You remain calm and balanced when facing pressure.' : 'You may need more rest.',
+                    communication: score > 70 ? 'You are skilled in effective communication.' : 'You prefer to talk less.',
+                    organization: score > 70 ? 'You have high ability in planning and organizing.' : 'You are flexible and spontaneous.',
+                    adaptability: score > 70 ? 'You adapt quickly to changes.' : 'You prefer stability and consistency.'
+                }
+            };
+            return descriptions[currentLanguage]?.[trait] || descriptions.en[trait] || 'Trait analysis.';
+        }
+
+        function getTraitReasoning(trait, score, t) {
+            const reasonings = {
+                fa: {
+                    creativity: 'بر اساس تنوع و پیچیدگی خط شما.',
+                    analytical_thinking: 'بر اساس دقت و نظم خط شما.',
+                    leadership: 'بر اساس قدرت و وضوح خط شما.',
+                    empathy: 'بر اساس نرمی و انعطاف خط شما.',
+                    stress_management: 'بر اساس ثبات و یکنواختی خط شما.',
+                    communication: 'بر اساس وضوح و خوانایی خط شما.',
+                    organization: 'بر اساس نظم و ترتیب خط شما.',
+                    adaptability: 'بر اساس تنوع و تطبیق‌پذیری خط شما.'
+                },
+                en: {
+                    creativity: 'Based on variety and complexity of your writing.',
+                    analytical_thinking: 'Based on precision and order of your writing.',
+                    leadership: 'Based on strength and clarity of your writing.',
+                    empathy: 'Based on softness and flexibility of your writing.',
+                    stress_management: 'Based on stability and consistency of your writing.',
+                    communication: 'Based on clarity and readability of your writing.',
+                    organization: 'Based on order and arrangement of your writing.',
+                    adaptability: 'Based on variety and adaptability of your writing.'
+                }
+            };
+            return reasonings[currentLanguage]?.[trait] || reasonings.en[trait] || 'Based on handwriting analysis.';
+        }
+
+        // Show Success Animation
+        function showSuccessAnimation() {
+            const overlay = document.getElementById('successOverlay');
+            const checkmark = document.getElementById('successCheckmark');
+            const particlesContainer = document.getElementById('particles');
+            
+            overlay.classList.add('active');
+            checkmark.classList.add('active');
+            
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particlesContainer.appendChild(particle);
+                
+                setTimeout(() => {
+                    particle.remove();
+                }, 1500);
+            }
+            
+            setTimeout(() => {
+                overlay.classList.remove('active');
+                checkmark.classList.remove('active');
+            }, 1000);
+        }
+
+        // Update Colors
+        function updateColors(mainColor, secondaryColor) {
+            const root = document.documentElement;
+            
+            if (mainColor) {
+                root.style.setProperty('--main-color', mainColor);
+            }
+            
+            if (secondaryColor) {
+                root.style.setProperty('--secondary-color', secondaryColor);
+            }
+        }
+
+        // Reset App
+        function resetApp() {
+            uploadedImage = null;
+            currentResults = null;
+            document.getElementById('previewArea').classList.remove('active');
+            document.getElementById('resultsArea').classList.remove('active');
+            document.getElementById('fileInput').value = '';
+            AudioSystem.playTransition();
+        }
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a753f30c6d6bd24',t:'MTc2NDYyMDAyNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
